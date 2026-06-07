@@ -1,0 +1,81 @@
+### 1. Đăng nhập thành công để nhận Token
+POST http://localhost:8080/api/concert/auth/login
+Content-Type: application/json
+
+{
+  "email": "fan1@gmail.com",
+  "password": "123456"
+}
+
+### (Lưu ý: Copy 'accessToken' và 'refreshToken' từ kết quả trả về của request 1 để điền vào <ACCESS_TOKEN> và <REFRESH_TOKEN> ở các request dưới)
+
+
+### 2. Xem danh sách vé khả dụng (Gom nhóm theo tên Concert bằng Stream API, không trả về hạng vé hết hàng)
+GET http://localhost:8080/api/concert/tickets/available
+
+
+### 3. Gọi API Chốt đơn khi Mock QR hoạt động bình thường (Kết quả trả về có link QR và trạng thái SUCCESS)
+POST http://localhost:8080/api/concert/bookings/checkout
+Authorization: Bearer <ACCESS_TOKEN>
+Content-Type: application/json
+
+{
+  "items": [
+    {
+      "ticketCategoryId": 1,
+      "quantity": 2
+    },
+    {
+      "ticketCategoryId": 2,
+      "quantity": 1
+    }
+  ]
+}
+
+
+### 4. Thử nghiệm làm mới Access Token bằng Refresh Token
+POST http://localhost:8080/api/concert/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "<REFRESH_TOKEN>"
+}
+
+
+### 5. Gọi API Chốt đơn khi cấu hình sai URL của Feign Client
+# (LƯU Ý: Để giả lập tình huống này, hãy sửa giá trị của 'qr.generator.url' trong application.properties 
+# thành một URL lỗi như 'http://localhost:9999/api/mock/qr' rồi khởi động lại app.
+# Kết quả: Order vẫn được tạo với trạng thái PENDING_QR và qr_code_url = null)
+POST http://localhost:8080/api/concert/bookings/checkout
+Authorization: Bearer <ACCESS_TOKEN>
+Content-Type: application/json
+
+{
+  "items": [
+    {
+      "ticketCategoryId": 1,
+      "quantity": 1
+    }
+  ]
+}
+
+
+### 6. Thực hiện đăng xuất (Sẽ thu hồi toàn bộ token của tài khoản này trong DB)
+POST http://localhost:8080/api/concert/auth/logout
+Authorization: Bearer <ACCESS_TOKEN>
+
+
+### 7. Dùng Access Token cũ gọi lại API Chốt đơn sau khi đăng xuất
+# (Kết quả trả về phải là 401 Unauthorized do bộ lọc đã kiểm tra DB và phát hiện token đã bị thu hồi)
+POST http://localhost:8080/api/concert/bookings/checkout
+Authorization: Bearer <ACCESS_TOKEN>
+Content-Type: application/json
+
+{
+  "items": [
+    {
+      "ticketCategoryId": 3,
+      "quantity": 1
+    }
+  ]
+}
